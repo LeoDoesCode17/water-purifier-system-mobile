@@ -1,67 +1,55 @@
-import 'package:flutter/material.dart';
+import 'dart:async';
 
-void main() {
-  runApp(const MyApp());
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:water_purifier_system_v2/auth/presentation/providers/auth_provider.dart';
+import 'package:water_purifier_system_v2/auth/presentation/widgets/auth_gate.dart';
+import 'package:water_purifier_system_v2/core/network/api_client.dart';
+import 'package:water_purifier_system_v2/core/utils/get_it.dart';
+
+final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
+
+void main() async {
+  // when application interact with native engine
+  WidgetsFlutterBinding.ensureInitialized();
+
+  // initialize global object using GetIt
+  setupLocator();
+
+  final apiClient = getIt<ApiClient>();
+  final authProvider = AuthProvider();
+
+  // On 401, ApiClient first tries to refresh the access token...
+  apiClient.refreshSession = authProvider.refreshSession;
+  // ...and only if that fails, the user is logged out.
+  apiClient.onUnauthorized = authProvider.handleSessionExpired;
+
+  // When logged out, close any page pushed on top (detail pages, dialogs...)
+  // so the AuthGate's login screen is visible.
+  authProvider.addListener(() {
+    if (authProvider.status == AuthStatus.unauthenticated) {
+      navigatorKey.currentState?.popUntil((route) => route.isFirst);
+    }
+  });
+
+  // Check the saved token in the background; AuthGate shows a splash meanwhile.
+  unawaited(authProvider.loadSession());
+
+  runApp(
+    ChangeNotifierProvider.value(value: authProvider, child: const MyApp()),
+  );
 }
 
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
-  // This widget is the root of your application.
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
+      navigatorKey: navigatorKey,
       title: 'Flutter Demo',
-      theme: ThemeData(
-        colorScheme: .fromSeed(seedColor: Colors.deepPurple),
-      ),
-      home: const MyHomePage(title: 'Flutter Demo Home Page'),
-    );
-  }
-}
-
-class MyHomePage extends StatefulWidget {
-  const MyHomePage({super.key, required this.title});
-
-  final String title;
-
-  @override
-  State<MyHomePage> createState() => _MyHomePageState();
-}
-
-class _MyHomePageState extends State<MyHomePage> {
-  int _counter = 0;
-
-  void _incrementCounter() {
-    setState(() {
-      _counter++;
-    });
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).colorScheme.inversePrimary,
-        title: Text(widget.title),
-      ),
-      body: Center(
-        child: Column(
-          mainAxisAlignment: .center,
-          children: [
-            const Text('You have pushed the button this many times:'),
-            Text(
-              '$_counter',
-              style: Theme.of(context).textTheme.headlineMedium,
-            ),
-          ],
-        ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: _incrementCounter,
-        tooltip: 'Increment',
-        child: const Icon(Icons.add),
-      ),
+      debugShowCheckedModeBanner: false,
+      home: const AuthGate(),
     );
   }
 }
