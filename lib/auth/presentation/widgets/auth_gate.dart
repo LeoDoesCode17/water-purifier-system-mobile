@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:water_purifier_system_v2/auth/presentation/providers/auth_provider.dart';
 import 'package:water_purifier_system_v2/auth/presentation/screens/sign_in_screen.dart';
-import 'package:water_purifier_system_v2/purifiers/presentation/screens/home_screen.dart';
+import 'package:water_purifier_system_v2/shared/presentation/screens/main_shell_screen.dart';
 
 /// Decides which screen to show from the auth state.
 /// Log in or out anywhere in the app and this swaps the screen automatically.
@@ -19,7 +19,7 @@ class AuthGate extends StatelessWidget {
       case AuthStatus.unknown:
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       case AuthStatus.authenticated:
-        return const HomeScreen();
+        return const MainShellScreen();
       case AuthStatus.unauthenticated:
         return const SignInScreen();
     }
