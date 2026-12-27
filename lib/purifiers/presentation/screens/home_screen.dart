@@ -2,7 +2,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:water_purifier_system_v2/auth/presentation/providers/auth_provider.dart';
-import 'package:water_purifier_system_v2/purifiers/data/api/purifier_api.dart';
 import 'package:water_purifier_system_v2/purifiers/data/models/purifier_model.dart';
 import 'package:water_purifier_system_v2/purifiers/presentation/providers/purifier_provider.dart';
 import 'package:water_purifier_system_v2/purifiers/presentation/widgets/user_greeting_header.dart';
@@ -12,18 +11,7 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<AuthProvider>().user;
-
-    return ChangeNotifierProvider(
-      create: (_) {
-        final provider = PurifierProvider(purifierApi: PurifierApi());
-        if (user != null) {
-          provider.loadPurifiers(userId: user.id);
-        }
-        return provider;
-      },
-      child: const _HomeView(),
-    );
+    return const _HomeView();
   }
 }
 
@@ -38,16 +26,7 @@ class _HomeView extends StatelessWidget {
     final purifiers = context.watch<PurifierProvider>().purifiers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () => context.read<AuthProvider>().logout(),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Home')),
       body: Container(
         margin: const EdgeInsets.all(24),
         child: user == null
