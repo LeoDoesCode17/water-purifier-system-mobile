@@ -20,11 +20,15 @@ class _MainShellScreenState extends State<MainShellScreen> {
   int _selectedIndex = 0;
 
   // Keep screens in a final list so IndexedStack preserves their state
-  static const List<Widget> _screens = [
-    HomeScreen(),
-    PurifiersScreen(),
-    HistoryScreen(),
-    ProfileScreen(),
+  late final List<Widget> _screens = [
+    HomeScreen(
+      onSeeMorePurifiers: () {
+        setState(() => _selectedIndex = 1);
+      },
+    ),
+    const PurifiersScreen(),
+    const HistoryScreen(),
+    const ProfileScreen(),
   ];
 
   @override
