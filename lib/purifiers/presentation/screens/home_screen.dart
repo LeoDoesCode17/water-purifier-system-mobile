@@ -2,52 +2,34 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:water_purifier_system_v2/auth/presentation/providers/auth_provider.dart';
-import 'package:water_purifier_system_v2/purifiers/data/api/purifier_api.dart';
 import 'package:water_purifier_system_v2/purifiers/data/models/purifier_model.dart';
 import 'package:water_purifier_system_v2/purifiers/presentation/providers/purifier_provider.dart';
 import 'package:water_purifier_system_v2/purifiers/presentation/widgets/user_greeting_header.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final VoidCallback? onSeeMorePurifiers;
+
+  const HomeScreen({super.key, this.onSeeMorePurifiers});
 
   @override
   Widget build(BuildContext context) {
-    final user = context.read<AuthProvider>().user;
-
-    return ChangeNotifierProvider(
-      create: (_) {
-        final provider = PurifierProvider(purifierApi: PurifierApi());
-        if (user != null) {
-          provider.loadPurifiers(userId: user.id);
-        }
-        return provider;
-      },
-      child: const _HomeView(),
-    );
+    return _HomeView(onSeeMorePurifiers: onSeeMorePurifiers);
   }
 }
 
 class _HomeView extends StatelessWidget {
-  const _HomeView();
+  final VoidCallback? onSeeMorePurifiers;
+
+  const _HomeView({this.onSeeMorePurifiers});
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    // watch: rebuild whenever the auth state / user changes.
     final user = context.watch<AuthProvider>().user;
     final purifiers = context.watch<PurifierProvider>().purifiers;
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Home'),
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
-            onPressed: () => context.read<AuthProvider>().logout(),
-          ),
-        ],
-      ),
+      appBar: AppBar(title: const Text('Home')),
       body: Container(
         margin: const EdgeInsets.all(24),
         child: user == null
@@ -83,12 +65,24 @@ class _HomeView extends StatelessWidget {
                   const _RunningDevicesSection(),
                   const SizedBox(height: 24),
 
-                  // 3. Purifier List Section
-                  Text(
-                    'My Purifiers',
-                    style: theme.textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.bold,
-                    ),
+                  // 3. Purifier List Section (Max 2 items + See More)
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        'My Purifiers',
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                      if (purifiers != null && purifiers.length > 2)
+                        TextButton.icon(
+                          onPressed: onSeeMorePurifiers,
+                          icon: const Icon(Icons.arrow_forward, size: 18),
+                          iconAlignment: IconAlignment.end,
+                          label: Text('See All (${purifiers.length})'),
+                        ),
+                    ],
                   ),
                   const SizedBox(height: 12),
                   if (purifiers == null)
@@ -99,17 +93,28 @@ class _HomeView extends StatelessWidget {
                       title: 'No Purifiers Found',
                       subtitle: 'You haven\'t claimed any water purifiers yet. Add a device to start monitoring.',
                       action: FilledButton.icon(
-                        onPressed: () {
-                          // TODO: Navigate to claim/add purifier screen or open modal
-                        },
+                        onPressed: onSeeMorePurifiers,
                         icon: const Icon(Icons.add),
                         label: const Text('Add Purifier'),
                       ),
                     )
-                  else
-                    ...purifiers.map(
-                      (purifier) => _PurifierCard(purifier: purifier),
-                    ),
+                  else ...[
+                    ...purifiers
+                        .take(2)
+                        .map((purifier) => _PurifierCard(purifier: purifier)),
+                    if (purifiers.length > 2)
+                      OutlinedButton.icon(
+                        onPressed: onSeeMorePurifiers,
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(44),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        icon: const Icon(Icons.grid_view_rounded, size: 18),
+                        label: Text('See More (${purifiers.length - 2} more)'),
+                      ),
+                  ],
                 ],
               ),
       ),

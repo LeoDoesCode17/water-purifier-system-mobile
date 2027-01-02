@@ -7,7 +7,7 @@
 class ApiConfig {
   static const String host = String.fromEnvironment(
     'API_HOST',
-    defaultValue: '172.18.210.221',
+    defaultValue: '192.168.1.44',
     // defaultValue: '10.23.103.221',
   );
   static const int port = 8000;

@@ -74,6 +74,21 @@ class ApiClient {
     );
   }
 
+  Future<http.Response> patchJson(
+    String path,
+    Map<String, dynamic> body, {
+    bool authenticated = false,
+  }) {
+    return _request(
+      ((headers) => _http.patch(
+        _uri(path),
+        headers: {...headers, 'Content-Type': 'application/json'},
+        body: jsonEncode(body),
+      )),
+      authenticated: authenticated,
+    );
+  }
+
   /// Sends the request. For authenticated calls: on 401, refresh the access
   /// token and retry exactly once.
   Future<http.Response> _request(

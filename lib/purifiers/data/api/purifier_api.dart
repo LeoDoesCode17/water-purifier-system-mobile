@@ -46,11 +46,39 @@ class PurifierApi {
     );
   }
 
+  Future<Purifier> claimPurifier({
+    required String userId,
+    required Map<String, dynamic> data,
+  }) async {
+    final response = await _client.patchJson(
+      '/purifiers/claim/$userId',
+      data,
+      authenticated: true,
+    );
+
+    if (response.statusCode != 200) {
+      throw ApiException(
+        _errorDetail(response) ?? 'Error when claim purifier',
+        statusCode: response.statusCode,
+      );
+    }
+
+    final purifierJson = jsonDecode(response.body) as Map<String, dynamic>;
+    return Purifier.fromJson(purifierJson);
+  }
+
   String? _errorDetail(http.Response response) {
     try {
       final data = jsonDecode(response.body) as Map<String, dynamic>;
       final detail = data['detail'];
-      return detail is String ? detail : null;
+      final message = data['message'];
+      if (detail is String) {
+        return detail;
+      }
+      if (message is String) {
+        return message;
+      }
+      return null;
     } catch (_) {
       return null;
     }
